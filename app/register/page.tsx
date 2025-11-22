@@ -7,6 +7,7 @@ import Image from "next/image";
 import Link from "next/link";
 import logo from "../assets/images/logo.svg";
 import google from "../assets/images/google.svg";
+
 export default function RegistrationScreen() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);

@@ -11,16 +11,6 @@ export const metadata: Metadata = {
   description: "This is an feed sections",
 };
 
-const geist = Geist({
-  subsets: ["latin"],
-  variable: "--font-geist",
-});
-
-const geistMono = Geist_Mono({
-  subsets: ["latin"],
-  variable: "--font-geist-mono",
-});
-
 export default function DashboardLayout({
   children,
 }: {
