@@ -1,9 +1,9 @@
 "use client";
 
 import { Search } from "lucide-react";
-import pepole1 from "../assets/images/people1.png";
-import pepole2 from "../assets/images/people2.png";
-import pepole3 from "../assets/images/people3.png";
+import pepole1 from "../../assets/images/people1.png";
+import pepole2 from "../../assets/images/people2.png";
+import pepole3 from "../../assets/images/people3.png";
 import Image from "next/image";
 import YouMightLike from "./youMightLike";
 interface Friend {

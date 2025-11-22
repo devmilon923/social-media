@@ -11,7 +11,8 @@ import {
   Menu,
 } from "lucide-react";
 import Image from "next/image";
-import logo from "../assets/images/logo.svg";
+import logo from "../../assets/images/logo.svg";
+import Link from "next/link";
 export default function Navbar() {
   const [expandSearch, setExpandSearch] = useState(false);
 
@@ -23,7 +24,9 @@ export default function Navbar() {
           <div className="flex items-center justify-between gap-4 sm:gap-8">
             {/* Logo */}
             <div className="shrink-0">
-              <Image alt="logo" src={logo} width={150} height={40} />
+              <Link href={"/dashboard"}>
+                <Image alt="logo" src={logo} width={150} height={40} />
+              </Link>
             </div>
 
             {/* Search Box - Desktop */}

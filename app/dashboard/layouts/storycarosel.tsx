@@ -144,7 +144,7 @@ export default function StoriesCarousel() {
         {canGoPrev && (
           <button
             onClick={handlePrev}
-            className="absolute left-5 top-1/3 -translate-x-12 p-2 bg-gray-100 hover:bg-gray-200 rounded-full transition text-gray-700"
+            className="absolute left-6 cursor-pointer top-1/3 -translate-x-12 p-2 bg-gray-100 hover:bg-gray-200 rounded-full transition text-gray-700"
           >
             <ChevronLeft size={24} />
           </button>
@@ -154,7 +154,7 @@ export default function StoriesCarousel() {
         {canGoNext && (
           <button
             onClick={handleNext}
-            className="absolute right-5 top-1/3 translate-x-12 p-2 bg-gray-100 hover:bg-gray-200 rounded-full transition text-gray-700"
+            className="absolute right-6 cursor-pointer top-1/3 translate-x-12 p-2 bg-gray-100 hover:bg-gray-200 rounded-full transition text-gray-700"
           >
             <ChevronRight size={24} />
           </button>

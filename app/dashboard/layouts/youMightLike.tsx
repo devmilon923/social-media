@@ -7,7 +7,7 @@ interface SuggestedUser {
   avatar: any;
 }
 import Image from "next/image";
-import pepole3 from "../assets/images/people3.png";
+import pepole3 from "../../assets/images/people3.png";
 
 export default function YouMightLike() {
   const suggestedUsers: SuggestedUser[] = [

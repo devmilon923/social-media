@@ -2,7 +2,9 @@
 
 import { useState } from "react";
 import { Heart, MessageCircle, Share2, MoreVertical } from "lucide-react";
-
+import Image from "next/image";
+import timelinePost from "../../assets/images/timeline_img.png";
+import userImage from "../../assets/images/profile-1.png";
 interface PostComment {
   id: number;
   author: string;
@@ -15,8 +17,6 @@ interface PostComment {
 export default function PostCard() {
   const [likes, setLikes] = useState(122);
   const [isLiked, setIsLiked] = useState(false);
-  const [showComments, setShowComments] = useState(false);
-
   const comments: PostComment[] = [
     {
       id: 1,
@@ -39,8 +39,8 @@ export default function PostCard() {
       <div className="p-3 sm:p-4 border-b border-gray-200">
         <div className="flex items-start justify-between mb-2 sm:mb-3">
           <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-            <img
-              src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=48&h=48&fit=crop"
+            <Image
+              src={userImage}
               alt="Karim Saif"
               className="w-10 h-10 sm:w-12 sm:h-12 rounded-full object-cover shrink-0"
             />
@@ -61,11 +61,11 @@ export default function PostCard() {
       </div>
 
       {/* Post Image */}
-      <div className="bg-gray-200 aspect-video overflow-hidden">
-        <img
-          src="https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=800&h=450&fit=crop"
+      <div className="bg-white aspect-video overflow-hidden">
+        <Image
+          src={timelinePost}
           alt="Post"
-          className="w-full h-full object-cover"
+          className="w-full h-full rounded-2xl object-cover p-3"
         />
       </div>
 

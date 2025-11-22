@@ -11,9 +11,9 @@ interface SuggestedPerson {
   connected: boolean;
 }
 
-import pepole1 from "../assets/images/people1.png";
-import pepole2 from "../assets/images/people2.png";
-import pepole3 from "../assets/images/people3.png";
+import pepole1 from "../../assets/images/people1.png";
+import pepole2 from "../../assets/images/people2.png";
+import pepole3 from "../../assets/images/people3.png";
 
 export default function SuggestedPeople() {
   const [people, setPeople] = useState<SuggestedPerson[]>([

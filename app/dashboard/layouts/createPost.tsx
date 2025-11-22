@@ -59,7 +59,7 @@ export default function CreatePost() {
             placeholder="Write something ..."
             value={postText}
             onChange={(e) => setPostText(e.target.value)}
-            className="w-full border border-gray-50 text-gray-700 placeholder-gray-500 rounded-lg px-4 py-2 focus:outline-none focus:ring-1 focus:ring-gray-400 focus:bg-white transition text-sm font-medium resize-none"
+            className="w-full  text-gray-700 placeholder-gray-500 rounded-lg px-4 py-2 focus:outline-none focus:ring-1 focus:ring-gray-100 focus:bg-white transition text-sm font-medium resize-none"
           />
         </div>
       </div>
