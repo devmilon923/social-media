@@ -7,11 +7,15 @@ import Image from "next/image";
 import Link from "next/link";
 import logo from "../assets/images/logo.svg";
 import google from "../assets/images/google.svg";
+import useAxiosPublic from "../hooks/useAxiosPublic";
+import { useRouter } from "next/navigation";
 
 export default function RegistrationScreen() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [agreeTerms, setAgreeTerms] = useState(false);
+  const api = useAxiosPublic();
+  const router = useRouter();
   const [formData, setFormData] = useState({
     firstName: "",
     lastName: "",
@@ -28,8 +32,19 @@ export default function RegistrationScreen() {
     }));
   };
 
-  const handleSubmit = () => {
-    console.log("Registration attempt:", { ...formData, agreeTerms });
+  const handleSubmit = async () => {
+    if (!agreeTerms) {
+      return console.log("agreeTerms is false");
+    }
+    try {
+      await api.post("/auth/register", {
+        ...formData,
+        first_name: formData?.firstName,
+        last_name: formData?.lastName,
+      });
+
+      return router.push("/");
+    } catch (error) {}
   };
 
   return (

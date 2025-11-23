@@ -2,13 +2,14 @@
 
 import { useState, useRef } from "react";
 import { Image, Send, Globe, Lock } from "lucide-react";
+import { useAuth } from "@/app/contextAPi/AuthContext";
 
 export default function CreatePost() {
+  const { user } = useAuth();
   const [postText, setPostText] = useState("");
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
   const [isPublic, setIsPublic] = useState(true);
   const fileInputRef = useRef<HTMLInputElement>(null);
-
   const handleImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {

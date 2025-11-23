@@ -13,9 +13,10 @@ import {
 import Image from "next/image";
 import logo from "../../assets/images/logo.svg";
 import Link from "next/link";
+import { useAuth } from "@/app/contextAPi/AuthContext";
 export default function Navbar() {
   const [expandSearch, setExpandSearch] = useState(false);
-
+  const { user } = useAuth();
   return (
     <>
       {/* Top Navbar */}
@@ -82,7 +83,7 @@ export default function Navbar() {
                   DF
                 </div>
                 <span className="text-sm font-medium text-gray-700 hidden lg:block">
-                  Dylan Field
+                  {user?.name}
                 </span>
                 <ChevronDown size={15} />
               </button>

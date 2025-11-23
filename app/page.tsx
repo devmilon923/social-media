@@ -7,9 +7,13 @@ import logo from "./assets/images/logo.svg";
 import Link from "next/link";
 import google from "./assets/images/google.svg";
 import { useRouter } from "next/navigation";
+import useAxiosPublic from "./hooks/useAxiosPublic";
+import { useAuth } from "./contextAPi/AuthContext";
 
 export default function LoginScreen() {
   const router = useRouter();
+  const api = useAxiosPublic();
+  const { setUser } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
   const [formData, setFormData] = useState({
@@ -25,9 +29,20 @@ export default function LoginScreen() {
     }));
   };
 
-  const handleSubmit = () => {
-    console.log("Login attempt:", { ...formData, rememberMe });
-    router.push("/dashboard");
+  const handleSubmit = async () => {
+    try {
+      const result: any = await api.post("/auth/login", formData);
+      const user = result.data.data.user;
+      const token = result.data.data.token || null;
+      const message = result.data.message;
+      if (user) {
+        localStorage.setItem("auth", token);
+        console.log(message);
+        setUser({ ...user, isVerified: result.data.data?.isVerified });
+        return router.push("/dashboard");
+      }
+      console.log(message);
+    } catch (error) {}
   };
 
   return (
@@ -94,6 +109,7 @@ export default function LoginScreen() {
                     value={formData.email}
                     onChange={handleInputChange}
                     placeholder="Enter your email"
+                    suppressHydrationWarning
                     className="w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-gray-900"
                   />
                 </div>
@@ -114,6 +130,7 @@ export default function LoginScreen() {
                     name="password"
                     value={formData.password}
                     onChange={handleInputChange}
+                    suppressHydrationWarning
                     placeholder="Enter your password"
                     className="w-full pl-10 pr-10 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-gray-900"
                   />
