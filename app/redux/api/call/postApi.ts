@@ -21,6 +21,28 @@ const postApi = baseApi.injectEndpoints({
       }),
       providesTags: ["posts"],
     }),
+
+    addComment: builder.mutation({
+      query: ({ id, text }) => ({
+        url: `/post/comment/${id}`,
+        method: "POST",
+        body: { text },
+      }),
+      invalidatesTags: ["posts"],
+    }),
+    addReplies: builder.mutation({
+      query: ({ post_id, text, comment_id }) => ({
+        url: `/post/replies/${post_id}`,
+        method: "POST",
+        body: { text, comment_id },
+      }),
+      invalidatesTags: ["posts"],
+    }),
   }),
 });
-export const { useCreatePostMutation, useFeedQuery } = postApi;
+export const {
+  useCreatePostMutation,
+  useFeedQuery,
+  useAddCommentMutation,
+  useAddRepliesMutation,
+} = postApi;

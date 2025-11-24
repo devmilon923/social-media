@@ -14,7 +14,6 @@ export default function GetPost() {
   useEffect(() => {
     if (!isLoading && data) {
       try {
-        console.log(data.data);
         setPosts(data.data);
         setLoading(false);
       } catch (error) {
@@ -31,7 +30,7 @@ export default function GetPost() {
 
   return (
     <>
-      {posts?.map((post) => (
+      {posts.map((post) => (
         <PostCard key={post.post.id} data={post} />
       ))}
     </>
