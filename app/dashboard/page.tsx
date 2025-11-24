@@ -1,13 +1,12 @@
 import StoriesCarousel from "./layouts/storycarosel";
 import CreatePost from "./layouts/createPost";
-import PostCard from "./layouts/post";
-
-export default function Home() {
+import GetPost from "./client/getPost";
+export default async function Home() {
   return (
     <>
       <StoriesCarousel />
       <CreatePost />
-      <PostCard />
+      <GetPost />
     </>
   );
 }

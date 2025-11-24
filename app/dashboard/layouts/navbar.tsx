@@ -14,9 +14,11 @@ import Image from "next/image";
 import logo from "../../assets/images/logo.svg";
 import Link from "next/link";
 import { useAuth } from "@/app/contextAPi/AuthContext";
+import { useSelector } from "react-redux";
 export default function Navbar() {
   const [expandSearch, setExpandSearch] = useState(false);
-  const { user } = useAuth();
+  const user = useSelector((state: any) => state.userSlice.user);
+  console.log(user);
   return (
     <>
       {/* Top Navbar */}

@@ -3,9 +3,12 @@
 import { useState, useRef } from "react";
 import { Image, Send, Globe, Lock } from "lucide-react";
 import { useAuth } from "@/app/contextAPi/AuthContext";
+import useAxiosSecure from "@/app/hooks/useAxiosSecure";
+import { useCreatePostMutation } from "@/app/redux/api/call/postApi";
 
 export default function CreatePost() {
-  const { user } = useAuth();
+  const api = useAxiosSecure();
+  const [createPost, { isLoading }] = useCreatePostMutation();
   const [postText, setPostText] = useState("");
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
   const [isPublic, setIsPublic] = useState(true);
@@ -28,17 +31,30 @@ export default function CreatePost() {
     }
   };
 
-  const handlePost = () => {
+  const handlePost = async () => {
     if (postText.trim() || selectedImage) {
-      // Handle post submission
       console.log({
         text: postText,
         image: selectedImage,
         isPublic: isPublic,
       });
+      if (!postText) {
+        return alert("Post title is required");
+      }
+      const formData = new FormData();
+      formData.append("title", postText);
+      const file = fileInputRef.current?.files?.[0];
+      if (file) {
+        formData.append("image", file);
+      }
+      formData.append("status", isPublic ? "public" : "private");
       // Reset form
-      setPostText("");
-      setSelectedImage(null);
+      try {
+        const result = await createPost(formData);
+        console.log(result);
+        setPostText("");
+        setSelectedImage(null);
+      } catch (error) {}
     }
   };
 

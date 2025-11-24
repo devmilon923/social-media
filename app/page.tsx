@@ -2,18 +2,20 @@
 import { useState } from "react";
 import { Mail, Lock, Eye, EyeOff } from "lucide-react";
 import Image from "next/image";
-import login from "./assets/images/login.png";
+import loginImage from "./assets/images/login.png";
 import logo from "./assets/images/logo.svg";
 import Link from "next/link";
 import google from "./assets/images/google.svg";
 import { useRouter } from "next/navigation";
 import useAxiosPublic from "./hooks/useAxiosPublic";
-import { useAuth } from "./contextAPi/AuthContext";
+import { setToken, setUser } from "./redux/userSlice";
+import { useDispatch } from "react-redux";
+import { useLoginMutation } from "./redux/api/call/authApi";
 
 export default function LoginScreen() {
   const router = useRouter();
-  const api = useAxiosPublic();
-  const { setUser } = useAuth();
+  const dispatch = useDispatch();
+  const [login, { isLoading }] = useLoginMutation();
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
   const [formData, setFormData] = useState({
@@ -31,17 +33,18 @@ export default function LoginScreen() {
 
   const handleSubmit = async () => {
     try {
-      const result: any = await api.post("/auth/login", formData);
+      const result: any = await login(formData);
       const user = result.data.data.user;
       const token = result.data.data.token || null;
       const message = result.data.message;
       if (user) {
-        localStorage.setItem("auth", token);
         console.log(message);
-        setUser({ ...user, isVerified: result.data.data?.isVerified });
+        const data = { ...user, isVerified: result.data.data?.isVerified };
+        dispatch(setUser({ ...data }));
+        dispatch(setToken(token));
+        localStorage.setItem("auth", token);
         return router.push("/dashboard");
       }
-      console.log(message);
     } catch (error) {}
   };
 
@@ -57,7 +60,7 @@ export default function LoginScreen() {
           <div className="hidden lg:flex justify-center">
             <div className="relative w-full max-w-md">
               {/* Illustration SVG */}
-              <Image src={login} alt="" />
+              <Image src={loginImage} alt="" />
             </div>
           </div>
 

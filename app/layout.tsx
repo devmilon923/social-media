@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 
 import "./globals.css";
-import { AuthContextProvider } from "./contextAPi/AuthContext";
 import { ProtectedRouteWrapper } from "./route/ProtectedRoute";
+import ReduxProvider from "./redux/provider/provider";
+import { AuthContextProvider } from "./contextAPi/AuthContext";
 const geistSans = Geist({
   variable: "--font-geist-sans",
   subsets: ["latin"],
@@ -29,9 +30,11 @@ export default function RootLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
-        <AuthContextProvider>
-          <ProtectedRouteWrapper>{children}</ProtectedRouteWrapper>
-        </AuthContextProvider>
+        <ReduxProvider>
+          <AuthContextProvider>
+            <ProtectedRouteWrapper>{children}</ProtectedRouteWrapper>
+          </AuthContextProvider>
+        </ReduxProvider>
       </body>
     </html>
   );

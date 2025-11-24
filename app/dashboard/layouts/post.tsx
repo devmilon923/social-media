@@ -5,6 +5,7 @@ import { Heart, MessageCircle, Share2, MoreVertical } from "lucide-react";
 import Image from "next/image";
 import timelinePost from "../../assets/images/timeline_img.png";
 import userImage from "../../assets/images/profile-1.png";
+import moment from "moment";
 interface PostComment {
   id: number;
   author: string;
@@ -14,7 +15,7 @@ interface PostComment {
   likes: number;
 }
 
-export default function PostCard() {
+export default function PostCard({ data }: { data: any }) {
   const [likes, setLikes] = useState(122);
   const [isLiked, setIsLiked] = useState(false);
   const comments: PostComment[] = [
@@ -46,9 +47,11 @@ export default function PostCard() {
             />
             <div className="min-w-0">
               <h3 className="font-semibold text-gray-900 text-xs sm:text-sm truncate">
-                Karim Saif
+                {data?.user?.name}
               </h3>
-              <p className="text-gray-500 text-xs">5 min ago • Public</p>
+              <p className="text-gray-500 text-xs">
+                {moment(data.post.createdAt).fromNow()} • {data?.post?.status}
+              </p>
             </div>
           </div>
           <button className="p-1 hover:bg-gray-100 rounded-full transition shrink-0">
@@ -56,32 +59,41 @@ export default function PostCard() {
           </button>
         </div>
         <p className="text-gray-900 text-xs sm:text-sm font-medium">
-          -Healthy Tracking App
+          {data?.post?.title}
         </p>
       </div>
 
       {/* Post Image */}
-      <div className="bg-white aspect-video overflow-hidden">
-        <Image
-          src={timelinePost}
-          alt="Post"
-          className="w-full h-full rounded-2xl object-cover p-3"
-        />
-      </div>
+      {data.post.image && (
+        <div className="bg-white aspect-video overflow-hidden">
+          <Image
+            src={`${process.env.NEXT_PUBLIC_imageURL}${data.post.image}`}
+            alt="Post"
+            width={100}
+            height={100}
+            className="w-full h-full rounded-2xl object-contain p-3"
+          />
+        </div>
+      )}
 
       {/* Post Stats */}
       <div className="px-3 sm:px-4 py-2 sm:py-3 border-b border-gray-200">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1 min-w-0">
             <div className="flex -space-x-2">
-              <div className="w-5 h-5 sm:w-6 sm:h-6 bg-blue-500 rounded-full flex items-center justify-center text-white text-xs font-bold border-2 border-white">
-                +9
-              </div>
               <div className="w-5 h-5 sm:w-6 sm:h-6 bg-gray-500 rounded-full border-2 border-white"></div>
               <div className="w-5 h-5 sm:w-6 sm:h-6 bg-gray-400 rounded-full border-2 border-white"></div>
               <div className="w-5 h-5 sm:w-6 sm:h-6 bg-gray-600 rounded-full border-2 border-white"></div>
+              <div className="w-fit h-5 sm:w-fit px-1 sm:h-6 bg-blue-500 rounded-full flex items-center justify-center text-white text-xs font-bold border-2 border-white">
+                +
+                {data?.post.reaction_count > 3
+                  ? data?.post.reaction_count - 3
+                  : 100}
+              </div>
             </div>
-            <span className="text-gray-600 text-xs ml-1">12 Comment</span>
+            <span className="text-gray-600 text-xs ml-1">
+              {data?.post.comment_count} Comment
+            </span>
           </div>
           <span className="text-gray-600 text-xs whitespace-nowrap">
             {likes} Share

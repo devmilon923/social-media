@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { useAuth } from "../contextAPi/AuthContext";
+import { useDispatch } from "react-redux";
 
 const privateRoutes = ["/dashboard"];
 const publicAuthRoutes = ["/", "/register"];
@@ -15,7 +16,7 @@ export function ProtectedRouteWrapper({
   const router = useRouter();
   const pathname = usePathname();
   const { loading } = useAuth();
-
+  
   useEffect(() => {
     const token = localStorage.getItem("auth");
     const isPrivate = privateRoutes.some((route) => pathname.startsWith(route));

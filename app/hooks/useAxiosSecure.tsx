@@ -5,10 +5,9 @@ import { useEffect } from "react";
 import { useAuth } from "../contextAPi/AuthContext";
 
 const axiosSecure = axios.create({
-  baseURL: process.env.baseURL,
+  baseURL: process.env.NEXT_PUBLIC_baseURL,
 });
 const useAxiosSecure = () => {
-  const { setUser } = useAuth();
   const router = useRouter();
   useEffect(() => {
     // request
@@ -29,7 +28,6 @@ const useAxiosSecure = () => {
         console.log(code);
         if (!code || code === "401") {
           localStorage.removeItem("auth");
-          setUser(null);
           router.push("/");
         }
         return Promise.reject(error);
