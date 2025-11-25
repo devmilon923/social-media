@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 interface SuggestedPerson {
   id: number;
@@ -11,48 +11,40 @@ interface SuggestedPerson {
   connected: boolean;
 }
 
-import pepole1 from "../../assets/images/people1.png";
-import pepole2 from "../../assets/images/people2.png";
-import pepole3 from "../../assets/images/people3.png";
+import {
+  useGetNewPeopleQuery,
+  useSendRequestMutation,
+} from "@/app/redux/api/call/authApi";
 
 export default function SuggestedPeople() {
-  const [people, setPeople] = useState<SuggestedPerson[]>([
-    {
-      id: 1,
-      name: "Steve Jobs",
-      title: "CEO of Apple",
-      avatar: pepole1,
-      connected: false,
-    },
-    {
-      id: 2,
-      name: "Ryan Roslansky",
-      title: "CEO of Linkedin",
-      avatar: pepole3,
-      connected: false,
-    },
-    {
-      id: 3,
-      name: "Dylan Field",
-      title: "CEO of Figma",
-      avatar: pepole2,
-      connected: false,
-    },
-  ]);
+  const [sendRequest, { isLoading: mutationLoading }] =
+    useSendRequestMutation();
+  const { data, isLoading } = useGetNewPeopleQuery({ limit: 4 });
 
-  const handleConnect = (id: number) => {
-    setPeople(
-      people.map((person) =>
-        person.id === id ? { ...person, connected: !person.connected } : person
-      )
-    );
+  const [people, setPeople] = useState<SuggestedPerson[]>([]);
+
+  const handleConnect = async (id: number) => {
+    try {
+      await sendRequest({ id });
+      setPeople(
+        people.map((person) =>
+          person.id === id
+            ? { ...person, connected: !person.connected }
+            : person
+        )
+      );
+    } catch (error) {}
   };
-
+  useEffect(() => {
+    if (data?.data) {
+      setPeople(data.data);
+    }
+  }, [isLoading, data]);
   return (
-    <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4 max-w-sm">
+    <div className="bg-white dark:bg-[#112032] rounded-lg shadow-sm border dark:border-none border-gray-200 p-4 max-w-sm">
       {/* Header */}
       <div className="flex items-center justify-between mb-4">
-        <h2 className="text-lg font-semibold text-gray-700">
+        <h2 className="text-lg font-semibold dark:text-gray-200 text-gray-700">
           Suggested People
         </h2>
         <a
@@ -73,17 +65,16 @@ export default function SuggestedPeople() {
             {/* User Info */}
             <div className="flex items-center gap-2 min-w-0">
               <Image
-                src={person.avatar}
+                src={`${process.env.NEXT_PUBLIC_imageURL}${person.avatar}`}
                 alt={person.name}
                 width={40}
                 height={40}
-                className="rounded-full object-cover shrink-0"
+                className="w-8 h-8  rounded-full"
               />
               <div className="min-w-0">
-                <h3 className="font-medium text-gray-900 text-xs truncate">
+                <h3 className="font-medium text-gray-900 dark:text-gray-400 text-xs truncate">
                   {person.name}
                 </h3>
-                <p className="text-gray-600 text-xs truncate">{person.title}</p>
               </div>
             </div>
 
@@ -93,7 +84,7 @@ export default function SuggestedPeople() {
               className={`px-3 py-1 rounded-lg text-xs cursor-pointer font-medium transition whitespace-nowrap ml-2 ${
                 person.connected
                   ? "bg-gray-200 text-gray-800 hover:bg-gray-300"
-                  : "bg-gray-100 text-gray-600 hover:bg-gray-200 border border-gray-300"
+                  : "bg-blue-100 dark:border-[#244a79] dark:bg-blue-300 text-gray-600 hover:bg-gray-200 border border-gray-300"
               }`}
             >
               {person.connected ? "Connected" : "Connect"}

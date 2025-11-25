@@ -38,6 +38,21 @@ const postApi = baseApi.injectEndpoints({
       }),
       invalidatesTags: ["posts"],
     }),
+    addReaction: builder.mutation({
+      query: ({ target_id, type, react }) => ({
+        url: `/post/reaction/${target_id}`,
+        method: "POST",
+        body: { react, type },
+      }),
+      invalidatesTags: ["posts"],
+    }),
+    getReaction: builder.mutation({
+      query: ({ target_id, type }) => ({
+        url: `/post/reaction-list/${target_id}`,
+        method: "POST",
+        body: { type },
+      }),
+    }),
   }),
 });
 export const {
@@ -45,4 +60,6 @@ export const {
   useFeedQuery,
   useAddCommentMutation,
   useAddRepliesMutation,
+  useAddReactionMutation,
+  useGetReactionMutation,
 } = postApi;

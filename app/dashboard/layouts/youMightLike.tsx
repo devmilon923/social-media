@@ -1,29 +1,37 @@
 "use client";
 
 interface SuggestedUser {
-  id: number;
+  id: string;
+  requestId: string;
   name: string;
   title: string;
   avatar: any;
 }
 import Image from "next/image";
-import pepole3 from "../../assets/images/people3.png";
+import {
+  useActionMutation,
+  useGetMFriendsQuery,
+} from "@/app/redux/api/call/authApi";
 
 export default function YouMightLike() {
-  const suggestedUsers: SuggestedUser[] = [
-    {
-      id: 1,
-      name: "Radovan SkillArena",
-      title: "Founder & CEO of Trophy™",
-      avatar: pepole3,
-    },
-  ];
-
+  const { data, isLoading } = useGetMFriendsQuery({
+    limit: 1,
+    status: "pending",
+  });
+  const [action, {}] = useActionMutation();
+  const suggestedUsers: SuggestedUser[] = data?.data || [];
+  const handleAction = async (data: { status: string; id: string }) => {
+    try {
+      await action(data).unwrap();
+    } catch (error) {}
+  };
   return (
-    <div className="bg-white rounded-lg  p-6 ">
+    <div className="bg-white dark:bg-[#112032]  rounded-lg  p-6 ">
       {/* Header */}
       <div className="flex items-center justify-between mb-2">
-        <h2 className="text-xl font-semibold text-gray-700">You Might Like</h2>
+        <h2 className="text-xl font-semibold text-gray-700 dark:text-white">
+          You Might Like
+        </h2>
         <a
           href="#"
           className="text-blue-500 text-sm font-medium hover:text-blue-600"
@@ -39,8 +47,14 @@ export default function YouMightLike() {
             {/* User Info */}
             <div className="flex items-center gap-3">
               {/* Avatar */}
-              <div className="w-12 h-12  rounded-full flex items-center justify-center text-white font-bold text-sm shrink-0">
-                <Image src={user.avatar} alt="like-pepole" />
+              <div className="flex items-center justify-center text-white font-bold text-sm shrink-0">
+                <Image
+                  src={`${process.env.NEXT_PUBLIC_imageURL}${user.avatar}`}
+                  alt={user.name}
+                  width={48}
+                  height={48}
+                  className="w-8 h-8  rounded-full"
+                />
               </div>
 
               {/* Name and Title */}
@@ -54,11 +68,21 @@ export default function YouMightLike() {
 
             {/* Action Buttons */}
             <div className="flex items-center gap-3">
-              <button className="flex-1 font-bold px-4 py-2 text-gray-400  rounded-lg border border-gray-300 hover:bg-blue-500 transition text-xs hover:text-white cursor-pointer">
-                Ignore
+              <button
+                onClick={() =>
+                  handleAction({ status: "rejected", id: user.requestId })
+                }
+                className="flex-1 font-bold px-4 py-2 text-gray-400  rounded-lg border border-gray-300 hover:bg-red-500 transition text-xs hover:text-white cursor-pointer"
+              >
+                Reject
               </button>
-              <button className="flex-1 px-4 py-2 bg-blue-500 text-white font-bold rounded-lg hover:bg-blue-600 transition text-xs cursor-pointer">
-                Follow
+              <button
+                onClick={() =>
+                  handleAction({ status: "accepted", id: user.requestId })
+                }
+                className="flex-1 px-4 py-2 bg-blue-500 text-white font-bold rounded-lg hover:bg-blue-600 transition text-xs cursor-pointer"
+              >
+                Accept
               </button>
             </div>
           </div>

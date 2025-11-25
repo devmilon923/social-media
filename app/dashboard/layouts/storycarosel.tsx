@@ -83,7 +83,7 @@ export default function StoriesCarousel() {
   );
 
   return (
-    <div className="bg-white rounded-lg shadow-sm p-6 max-w-full">
+    <div className="bg-white dark:bg-[#112032] rounded-lg shadow-sm p-6 max-w-full">
       <div className="relative">
         {/* Stories Grid */}
         <div className="grid grid-cols-4 gap-4 transition-all duration-500 ease-in-out">

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Mail, Lock, Eye, EyeOff } from "lucide-react";
+import { Mail, Lock, Eye, EyeOff, Upload, X } from "lucide-react";
 import register from "../assets/images/registration.png";
 import Image from "next/image";
 import Link from "next/link";
@@ -14,6 +14,9 @@ export default function RegistrationScreen() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [agreeTerms, setAgreeTerms] = useState(false);
+  const [profileImage, setProfileImage] = useState<File | null>(null);
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
   const api = useAxiosPublic();
   const router = useRouter();
   const [formData, setFormData] = useState({
@@ -32,19 +35,55 @@ export default function RegistrationScreen() {
     }));
   };
 
+  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setProfileImage(file);
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setImagePreview(reader.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const removeImage = () => {
+    setProfileImage(null);
+    setImagePreview(null);
+  };
+
   const handleSubmit = async () => {
     if (!agreeTerms) {
       return console.log("agreeTerms is false");
     }
+
+    setLoading(true);
     try {
-      await api.post("/auth/register", {
-        ...formData,
-        first_name: formData?.firstName,
-        last_name: formData?.lastName,
+      const formDataToSend = new FormData();
+      formDataToSend.append("firstName", formData.firstName);
+      formDataToSend.append("lastName", formData.lastName);
+      formDataToSend.append("email", formData.email);
+      formDataToSend.append("password", formData.password);
+      formDataToSend.append("confirmPassword", formData.confirmPassword);
+      formDataToSend.append("first_name", formData.firstName);
+      formDataToSend.append("last_name", formData.lastName);
+
+      if (profileImage) {
+        formDataToSend.append("image", profileImage);
+      }
+
+      await api.post("/auth/register", formDataToSend, {
+        headers: {
+          "Content-Type": "multipart/form-data",
+        },
       });
 
       return router.push("/");
-    } catch (error) {}
+    } catch (error) {
+      console.error("Registration error:", error);
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -92,6 +131,47 @@ export default function RegistrationScreen() {
 
             {/* Registration Form */}
             <div className="space-y-4">
+              {/* Profile Picture Upload */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Profile Picture
+                </label>
+                {imagePreview ? (
+                  <div className="relative w-24 h-24 rounded-lg overflow-hidden border-2 border-blue-500 mb-2">
+                    <img
+                      src={imagePreview}
+                      alt="profile preview"
+                      className="w-full h-full object-cover"
+                    />
+                    <button
+                      type="button"
+                      onClick={removeImage}
+                      className="absolute top-1 right-1 bg-red-500 text-white p-1 rounded hover:bg-red-600 transition"
+                    >
+                      <X size={14} />
+                    </button>
+                  </div>
+                ) : (
+                  <label className="flex items-center justify-center w-full px-4 py-8 border-2 border-dashed border-gray-300 rounded-lg hover:border-blue-500 hover:bg-blue-50 transition cursor-pointer">
+                    <div className="flex flex-col items-center justify-center">
+                      <Upload className="text-gray-400 mb-2" size={24} />
+                      <span className="text-sm text-gray-600">
+                        Click to upload image
+                      </span>
+                      <span className="text-xs text-gray-400 mt-1">
+                        PNG, JPG up to 5MB
+                      </span>
+                    </div>
+                    <input
+                      type="file"
+                      onChange={handleImageChange}
+                      accept="image/*"
+                      className="hidden"
+                    />
+                  </label>
+                )}
+              </div>
+
               {/* First Name and Last Name - Two Column */}
               <div className="grid grid-cols-2 gap-3">
                 {/* First Name Field */}
@@ -222,10 +302,10 @@ export default function RegistrationScreen() {
               {/* Register Button */}
               <button
                 onClick={handleSubmit}
-                disabled={!agreeTerms}
+                disabled={!agreeTerms || loading}
                 className="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed text-white font-semibold py-3 rounded-lg transition mt-6 cursor-pointer"
               >
-                Login now
+                {loading ? "Registering..." : "Register now"}
               </button>
             </div>
 

@@ -11,6 +11,7 @@ import useAxiosPublic from "./hooks/useAxiosPublic";
 import { setToken, setUser } from "./redux/userSlice";
 import { useDispatch } from "react-redux";
 import { useLoginMutation } from "./redux/api/call/authApi";
+import { baseApi } from "./redux/api/baseApi";
 
 export default function LoginScreen() {
   const router = useRouter();
@@ -42,6 +43,16 @@ export default function LoginScreen() {
         const data = { ...user, isVerified: result.data.data?.isVerified };
         dispatch(setUser({ ...data }));
         dispatch(setToken(token));
+        dispatch(
+          baseApi.util.invalidateTags([
+            "posts",
+            "friend",
+            "people",
+            "auth",
+            "reaction",
+            "post",
+          ])
+        );
         localStorage.setItem("auth", token);
         return router.push("/dashboard");
       }

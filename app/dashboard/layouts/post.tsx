@@ -7,8 +7,14 @@ import userImage from "../../assets/images/profile-1.png";
 import moment from "moment";
 import {
   useAddCommentMutation,
+  useAddReactionMutation,
   useAddRepliesMutation,
+  useGetReactionMutation,
 } from "@/app/redux/api/call/postApi";
+import Modal from "./modal";
+import Link from "next/link";
+import ReactionsModal from "./reactionsModal";
+import { useSelector } from "react-redux";
 
 interface PostComment {
   id: number;
@@ -17,6 +23,7 @@ interface PostComment {
   text: string;
   timestamp: string;
   likes: number;
+  isReact: string | null;
 }
 
 const REACTIONS = [
@@ -25,7 +32,6 @@ const REACTIONS = [
   { type: "haha", emoji: "😄", label: "Haha" },
   { type: "wow", emoji: "😲", label: "Wow" },
   { type: "angry", emoji: "😠", label: "Angry" },
-  { type: "remove", emoji: "👍🏿", label: "remove" },
 ];
 
 const ReactionButton = ({
@@ -72,7 +78,7 @@ const ReactionButton = ({
     <div className="relative" ref={reactionRef}>
       <button
         onClick={toggleReactions}
-        className={`flex items-center justify-center ${buttonSize} hover:bg-gray-100 rounded-full transition-colors`}
+        className={`flex items-center justify-center ${buttonSize} hover:bg-gray-100 dark:hover:bg-gray-700 rounded-full transition-colors`}
       >
         <span className={`${emojiSize} ${currentReaction ? "scale-110" : ""}`}>
           {currentReaction
@@ -82,7 +88,7 @@ const ReactionButton = ({
       </button>
 
       {showReactions && (
-        <div className="absolute bottom-full left-7 transform -translate-x-1/2 mb-2 flex gap-1 bg-white border border-gray-200 rounded-full shadow-lg px-2 py-1 z-10">
+        <div className="absolute bottom-full left-7 transform -translate-x-1/2 mb-2 flex gap-1 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-full shadow-lg px-2 py-1 z-10">
           {REACTIONS.map((reaction) => (
             <button
               key={reaction.type}
@@ -102,57 +108,84 @@ const ReactionButton = ({
 export default function PostCard({ data }: { data: any }) {
   const [addComment, { isLoading }] = useAddCommentMutation();
   const [addReplies, { isLoading: replieLoading }] = useAddRepliesMutation();
+  const [addReaction, { isLoading: reactionLoading }] =
+    useAddReactionMutation();
+  const [type, setType] = useState("");
+  const [target, setTarget] = useState("");
+  const [getReaction, {}] = useGetReactionMutation();
+
   const [likes, setLikes] = useState(122);
   const [isLiked, setIsLiked] = useState(false);
-  const [comment, setComment] = useState(null);
-
-  // State for reactions
+  const [comment, setComment] = useState<string>("");
+  const [open, setOpen] = useState(false);
+  const [isOpen, setIsOpen] = useState(false);
+  const [userReactions, setUserReactions] = useState([]);
   const [postReaction, setPostReaction] = useState<string | null>(null);
   const [commentReaction, setCommentReaction] = useState<string | null>(null);
   const [replyReactions, setReplyReactions] = useState<{
     [key: number]: string;
   }>({});
+  const logUser = useSelector((state: any) => state.userSlice.user);
 
   const comments: PostComment = {
     id: data.lastComment.id,
     author: data.lastComment.user,
-    avatar: "RS",
+    avatar: data.lastComment.image,
     text: data.lastComment.text,
     timestamp: moment(data.lastComment.createdAt).fromNow(),
     likes: data.lastComment.reaction,
+    isReact: data.lastComment.isReact,
   };
 
-  // Reaction handlers
-  const handlePostReaction = (reaction: string) => {
-    console.log("Post reaction:", reaction);
-    setPostReaction(reaction);
+  const handlePostReaction = async (reaction: string) => {
+    console.log("Post reaction:", {
+      postId: data?.post?.id,
+      react: reaction,
+    });
+    try {
+      await addReaction({
+        target_id: data?.post?.id,
+        type: "post",
+        react: reaction,
+      });
+      setPostReaction(reaction);
+    } catch (error) {}
   };
 
-  const handleCommentReaction = (reaction: string) => {
-    console.log("Comment reaction:", reaction, "for comment ID:", comments.id);
-    setCommentReaction(reaction);
+  const handleCommentReaction = async (reaction: string) => {
+    try {
+      await addReaction({
+        target_id: comments.id,
+        type: "comment",
+        react: reaction,
+      });
+      setCommentReaction(reaction);
+    } catch (error) {}
   };
 
-  const handleReplyReaction = (replyId: number, reaction: string) => {
-    console.log("Reply reaction:", reaction, "for reply ID:", replyId);
-    setReplyReactions((prev) => ({
-      ...prev,
-      [replyId]: reaction,
-    }));
+  const handleReplyReaction = async (replyId: number, reaction: string) => {
+    try {
+      await addReaction({
+        target_id: replyId,
+        type: "reply",
+        react: reaction,
+      });
+      setReplyReactions((prev) => ({
+        ...prev,
+        [replyId]: reaction,
+      }));
+    } catch (error) {}
   };
 
   const handleCommentSubmit = async () => {
-    try {
-      await addComment({ text: comment, id: data?.post.id });
-      setComment(null);
-    } catch (error) {
-      console.error("Error adding comment:", error);
+    if (comment?.trim()) {
+      try {
+        await addComment({ text: comment, id: data?.post.id });
+        setComment("");
+      } catch (error) {
+        console.error("Error adding comment:", error);
+      }
     }
-  };
-
-  const handleLike = () => {
-    setIsLiked(!isLiked);
-    setLikes(isLiked ? likes - 1 : likes + 1);
   };
 
   const handleReplies = async (e: any) => {
@@ -169,44 +202,57 @@ export default function PostCard({ data }: { data: any }) {
     }
   };
 
-  // Fix: Get current reaction label safely
-  const getCurrentReactionLabel = (reaction: string | null) => {
-    if (!reaction) return "Like";
-    return REACTIONS.find((r) => r.type === reaction)?.label;
+  const showReactedUser = async (data: any) => {
+    try {
+      const result = await getReaction(data);
+      setUserReactions(result.data.data);
+    } catch (error) {}
+    setIsOpen(true);
   };
 
   return (
-    <div className="bg-white rounded-lg sm:rounded-lg shadow-sm border-t sm:border border-gray-200 w-full mx-auto">
+    <div className="bg-white dark:bg-[#112032] dark:border-[#244a79] rounded-lg sm:rounded-lg shadow-sm border-t sm:border border-gray-200  w-full mx-auto">
+      <ReactionsModal
+        isOpen={isOpen}
+        onClose={() => setIsOpen(false)}
+        userReactions={userReactions}
+      />
+
       {/* Post Header */}
-      <div className="p-3 sm:p-4 border-b border-gray-200">
+      <div className="p-3 sm:p-4 border-b dark:border-[#244a79] border-gray-200">
         <div className="flex items-start justify-between mb-2 sm:mb-3">
           <div className="flex items-center gap-2 sm:gap-3 min-w-0">
             <Image
-              src={userImage}
-              alt="Karim Saif"
-              className="w-10 h-10 sm:w-12 sm:h-12 rounded-full object-cover shrink-0"
+              src={`${process.env.NEXT_PUBLIC_imageURL}${data.user.image}`}
+              alt="Post"
+              width={64}
+              height={64}
+              className="w-16 h-16 rounded-full object-cover p-3"
             />
             <div className="min-w-0">
-              <h3 className="font-semibold text-gray-900 text-xs sm:text-sm truncate">
+              <h3 className="font-semibold text-gray-900 dark:text-gray-100 text-xs sm:text-sm truncate">
                 {data?.user?.name}
               </h3>
-              <p className="text-gray-500 text-xs">
+              <p className="text-gray-500 dark:text-gray-400 text-xs">
                 {moment(data.post.createdAt).fromNow()} • {data?.post?.status}
               </p>
             </div>
           </div>
-          <button className="p-1 hover:bg-gray-100 rounded-full transition shrink-0">
-            <MoreVertical size={16} className="sm:w-[18px] text-gray-600" />
+          <button className="p-1 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-full transition shrink-0">
+            <MoreVertical
+              size={16}
+              className="sm:w-[18px] text-gray-600 dark:text-gray-400"
+            />
           </button>
         </div>
-        <p className="text-gray-900 text-xs sm:text-sm font-medium">
+        <p className="text-gray-900 dark:text-gray-200 text-xs sm:text-sm font-medium">
           {data?.post?.title}
         </p>
       </div>
 
       {/* Post Image */}
       {data.post.image && (
-        <div className="bg-white aspect-video overflow-hidden">
+        <div className="bg-white dark:bg-gray-800 aspect-video overflow-hidden">
           <Image
             src={`${process.env.NEXT_PUBLIC_imageURL}${data.post.image}`}
             alt="Post"
@@ -218,71 +264,93 @@ export default function PostCard({ data }: { data: any }) {
       )}
 
       {/* Post Stats */}
-      <div className="px-3 sm:px-4 py-2 sm:py-3 border-b border-gray-200">
+      <div className="px-3 sm:px-4 py-2 sm:py-3 border-b dark:border-[#244a79] border-gray-200">
         <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-1 min-w-0">
+          <div className="flex items-center gap-1">
             <div className="flex -space-x-2">
-              <div className="w-5 h-5 sm:w-6 sm:h-6 bg-gray-500 rounded-full border-2 border-white"></div>
-              <div className="w-5 h-5 sm:w-6 sm:h-6 bg-gray-400 rounded-full border-2 border-white"></div>
-              <div className="w-5 h-5 sm:w-6 sm:h-6 bg-gray-600 rounded-full border-2 border-white"></div>
-              <div className="w-fit h-5 sm:w-fit px-1 sm:h-6 bg-blue-500 rounded-full flex items-center justify-center text-white text-xs font-bold border-2 border-white">
-                +
-                {data?.post.reaction_count > 3
-                  ? data?.post.reaction_count - 3
-                  : 100}
+              <div className="w-5 h-5 sm:w-6 sm:h-6 rounded-full border-2 border-white dark:border-none">
+                👍
+              </div>
+              <div className="w-5 h-5 sm:w-6 sm:h-6 rounded-full border-2 border-white dark:border-none">
+                😂
+              </div>
+              <div className="w-5 h-5 sm:w-6 sm:h-6 rounded-full border-2 border-white dark:border-none">
+                ❤️
               </div>
             </div>
-            <span className="text-gray-600 text-xs ml-1">
+            <button
+              onClick={() =>
+                showReactedUser({ target_id: data.post?.id, type: "post" })
+              }
+              className="text-gray-600 dark:text-gray-400 hover:underline cursor-pointer text-xs mt-1"
+            >
+              {data.post.isReact !== null && "You and"}{" "}
+              {data?.post.reaction_count} reactions
+            </button>
+          </div>
+          <div className="flex items-center justify-center gap-3">
+            <span className="text-gray-600 dark:text-gray-400 text-xs ml-1">
               {data?.post.comment_count} Comment
             </span>
+            <span className="text-gray-600 dark:text-gray-400 text-xs whitespace-nowrap">
+              {likes} Share
+            </span>
           </div>
-          <span className="text-gray-600 text-xs whitespace-nowrap">
-            {likes} Share
-          </span>
         </div>
       </div>
 
       {/* Action Buttons */}
-      <div className="px-2 sm:px-4 py-2 sm:py-3 flex items-center justify-around gap-1 sm:gap-2 border-b border-gray-200 bg-gray-50">
+      <div className="px-2 sm:px-4 py-2 sm:py-3 flex items-center justify-around gap-1 sm:gap-2 border-b border-gray-200 dark:border-[#244a79] bg-gray-50 dark:bg-[#0d1820]">
         <div className="flex-1 flex items-center justify-center">
           <ReactionButton
             onReaction={handlePostReaction}
-            currentReaction={postReaction}
+            currentReaction={data.post.isReact}
             size="medium"
           />
         </div>
 
-        <button className="flex-1 flex items-center justify-center gap-1 sm:gap-2 px-2 sm:px-3 py-1.5 sm:py-2 hover:bg-gray-200 rounded-lg transition text-xs sm:text-sm">
-          <MessageCircle size={16} className="sm:w-[18px] text-gray-600" />
-          <span className="text-gray-700 font-medium hidden sm:inline">
+        <button className="flex-1 flex items-center justify-center gap-1 sm:gap-2 px-2 sm:px-3 py-1.5 sm:py-2 hover:bg-gray-200 dark:hover:bg-gray-700 rounded-lg transition text-xs sm:text-sm">
+          <MessageCircle
+            size={16}
+            className="sm:w-[18px] text-gray-600 dark:text-gray-400"
+          />
+          <span className="text-gray-700 dark:text-gray-300 font-medium hidden sm:inline">
             Comment
           </span>
         </button>
 
-        <button className="flex-1 flex items-center justify-center gap-1 sm:gap-2 px-2 sm:px-3 py-1.5 sm:py-2 hover:bg-gray-200 rounded-lg transition text-xs sm:text-sm">
-          <Share2 size={16} className="sm:w-[18px] text-gray-600" />
-          <span className="text-gray-700 font-medium hidden sm:inline">
+        <button className="flex-1 flex items-center justify-center gap-1 sm:gap-2 px-2 sm:px-3 py-1.5 sm:py-2 hover:bg-gray-200 dark:hover:bg-gray-700 rounded-lg transition text-xs sm:text-sm">
+          <Share2
+            size={16}
+            className="sm:w-[18px] text-gray-600 dark:text-gray-400"
+          />
+          <span className="text-gray-700 dark:text-gray-300 font-medium hidden sm:inline">
             Share
           </span>
         </button>
       </div>
 
       {/* Write Comment */}
-      <div className="px-3 sm:px-4 py-2 sm:py-3 border-b border-gray-200">
+      <div className="px-3 sm:px-4 py-2 sm:py-3 border-b dark:border-[#244a79] border-gray-200">
         <div className="flex items-center gap-2 sm:gap-3">
-          <div className="w-7 h-7 sm:w-8 sm:h-8 bg-linear-to-br from-yellow-400 to-orange-500 rounded-full flex items-center justify-center text-white font-bold text-xs shrink-0">
-            DF
-          </div>
+          <Image
+            src={`${process.env.NEXT_PUBLIC_imageURL}${logUser?.image}`}
+            alt={logUser?.name}
+            width={48}
+            height={48}
+            className="w-7 h-7 sm:w-8 sm:h-8 bg-linear-to-br from-yellow-400 to-orange-500 rounded-full flex items-center object-cover justify-center text-white font-bold text-xs shrink-0"
+          />
+
           <input
             value={comment || ""}
             onChange={(e: any) => setComment(e.target.value)}
             type="text"
             placeholder="Write a comment"
-            className="flex-1 bg-gray-100 text-gray-700 placeholder-gray-500 rounded-lg px-2 sm:px-3 py-1.5 sm:py-2 focus:outline-none focus:ring-1 focus:ring-blue-400 text-xs sm:text-sm"
+            className="flex-1 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 placeholder-gray-500 dark:placeholder-gray-400 rounded-lg px-2 sm:px-3 py-1.5 sm:py-2 focus:outline-none focus:ring-1 focus:ring-blue-400 dark:focus:ring-blue-500 text-xs sm:text-sm"
           />
           <button
             onClick={handleCommentSubmit}
-            className="p-1.5 sm:p-2 cursor-pointer text-gray-400 hover:text-gray-600 transition shrink-0"
+            className="p-1.5 sm:p-2 cursor-pointer text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-300 transition shrink-0"
           >
             <svg
               className="w-4 h-4"
@@ -305,7 +373,7 @@ export default function PostCard({ data }: { data: any }) {
         <div>
           {/* View Comments */}
           <div className="px-3 sm:px-4 py-2">
-            <button className="text-blue-500 text-xs font-medium hover:text-blue-600 cursor-pointer">
+            <button className="text-blue-500 dark:text-blue-400 text-xs font-medium hover:text-blue-600 dark:hover:text-blue-300 cursor-pointer">
               View previous comments
             </button>
           </div>
@@ -314,53 +382,63 @@ export default function PostCard({ data }: { data: any }) {
           <div className="px-3 sm:px-4 py-2 sm:py-3 space-y-3 sm:space-y-4">
             <div>
               <div className="flex gap-2 sm:gap-3">
-                <img
-                  src="https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=32&h=32&fit=crop"
+                <Image
+                  src={`${process.env.NEXT_PUBLIC_imageURL}${comments?.avatar}`}
                   alt={comments.author}
-                  className="w-7 h-7 sm:w-8 sm:h-8 rounded-full object-cover shrink-0"
+                  width={48}
+                  height={48}
+                  className="w-7 h-7 sm:w-8 sm:h-8 bg-linear-to-br from-yellow-400 to-orange-500 rounded-full flex items-center object-cover justify-center text-white font-bold text-xs shrink-0"
                 />
                 <div className="flex-1 min-w-0">
-                  <div className="bg-gray-100 rounded-lg px-2 sm:px-3 py-1.5 sm:py-2">
-                    <h4 className="font-semibold text-gray-900 text-xs sm:text-sm">
+                  <div className="bg-gray-100 dark:bg-[#232E42] rounded-lg px-2 sm:px-3 py-1.5 sm:py-2">
+                    <h4 className="font-semibold text-gray-900 dark:text-gray-200 text-xs sm:text-sm">
                       {comments.author}
                     </h4>
-                    <p className="text-gray-700 text-xs sm:text-sm">
+                    <p className="text-gray-700 dark:text-gray-300 text-xs sm:text-sm">
                       {comments.text}
                     </p>
                   </div>
                   <div className="flex items-center gap-2 sm:gap-3 mt-1 sm:mt-2 ml-0 text-xs">
                     <ReactionButton
                       onReaction={handleCommentReaction}
-                      currentReaction={commentReaction}
+                      currentReaction={comments.isReact}
                       size="small"
                     />
-                    <span className="text-gray-600 font-medium">
+                    <span
+                      onClick={() =>
+                        showReactedUser({
+                          target_id: comments?.id,
+                          type: "comment",
+                        })
+                      }
+                      className="text-gray-600 dark:text-gray-400 hover:underline cursor-pointer font-medium"
+                    >
                       {comments.likes}
                     </span>
 
-                    <span className="text-gray-500">•</span>
-                    <button className="text-gray-600 hover:text-blue-500 font-medium transition">
-                      Reply
-                    </button>
-                    <span className="text-gray-500">•</span>
-                    <span className="text-gray-500">{comments.timestamp}</span>
+                    <span className="text-gray-500 dark:text-gray-500">•</span>
+                    <span className="text-gray-500 dark:text-gray-400">
+                      {comments.timestamp}
+                    </span>
                   </div>
                 </div>
               </div>
 
               {/* Reply Input */}
               <div className="ml-6 sm:ml-11 mt-2 flex items-center gap-2">
-                <img
-                  src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=24&h=24&fit=crop"
-                  alt="User"
-                  className="w-5 h-5 sm:w-6 sm:h-6 rounded-full object-cover shrink-0"
+                <Image
+                  src={`${process.env.NEXT_PUBLIC_imageURL}${logUser?.image}`}
+                  alt={logUser?.name}
+                  width={48}
+                  height={48}
+                  className="w-7 h-7 sm:w-8 sm:h-8 bg-linear-to-br from-yellow-400 to-orange-500 rounded-full flex items-center object-cover justify-center text-white font-bold text-xs shrink-0"
                 />
                 <form onSubmit={handleReplies} className="w-full">
                   <input
                     name="replies"
                     type="text"
-                    placeholder="Write a comment"
-                    className="flex-1 bg-gray-100 w-full text-gray-700 placeholder-gray-500 rounded-lg px-2 sm:px-3 py-1 sm:py-1.5 focus:outline-none focus:ring-1 focus:ring-blue-400 text-xs"
+                    placeholder="Reply a comment"
+                    className="flex-1 bg-gray-100 dark:bg-gray-700 w-full text-gray-700 dark:text-gray-200 placeholder-gray-500 dark:placeholder-gray-400 rounded-lg px-2 sm:px-3 py-1 sm:py-1.5 focus:outline-none focus:ring-1 focus:ring-blue-400 dark:focus:ring-blue-500 text-xs"
                   />
                   <input
                     name="comment_id"
@@ -372,9 +450,8 @@ export default function PostCard({ data }: { data: any }) {
                 </form>
               </div>
 
-              {/* Example Replies */}
-              <div className="ml-6 sm:ml-11 mt-3 sm:mt-4 space-y-3 sm:space-y-4 border-l-2 border-gray-200 pl-3 sm:pl-4">
-                {/* Reply 1 */}
+              {/* Replies */}
+              <div className="ml-6 sm:ml-11 mt-3 sm:mt-4 space-y-3 sm:space-y-4 border-l-2 border-gray-200 dark:border-gray-700 pl-3 sm:pl-4">
                 {data.lastCommentReplies.length !== 0 &&
                   data?.lastCommentReplies.map((replies: any) => (
                     <div key={replies.id} className="flex gap-2 sm:gap-3">
@@ -384,11 +461,11 @@ export default function PostCard({ data }: { data: any }) {
                         className="w-6 h-6 sm:w-7 sm:h-7 rounded-full object-cover shrink-0"
                       />
                       <div className="flex-1 min-w-0">
-                        <div className="bg-gray-100 rounded-lg px-2 sm:px-3 py-1.5">
-                          <h4 className="font-semibold text-gray-900 text-xs sm:text-sm">
+                        <div className="bg-gray-100 dark:bg-[#232E42] rounded-lg px-2 sm:px-3 py-1.5">
+                          <h4 className="font-semibold text-gray-900 dark:text-gray-200 text-xs sm:text-sm">
                             {replies.user}
                           </h4>
-                          <p className="text-gray-700 text-xs sm:text-sm">
+                          <p className="text-gray-700 dark:text-gray-300 text-xs sm:text-sm">
                             {replies.text}
                           </p>
                         </div>
@@ -397,12 +474,24 @@ export default function PostCard({ data }: { data: any }) {
                             onReaction={(reaction) =>
                               handleReplyReaction(replies.id, reaction)
                             }
-                            currentReaction={replyReactions[replies.id]}
+                            currentReaction={replies.isReact}
                             size="small"
                           />
-                          <span className="text-gray-600 font-medium">5</span>
-                          <span className="text-gray-500">•</span>
-                          <span className="text-gray-500">
+                          <span
+                            onClick={() =>
+                              showReactedUser({
+                                target_id: replies?.id,
+                                type: "reply",
+                              })
+                            }
+                            className="text-gray-600 dark:text-gray-400 hover:underline cursor-pointer font-medium"
+                          >
+                            {replies?.reaction}
+                          </span>
+                          <span className="text-gray-500 dark:text-gray-500">
+                            •
+                          </span>
+                          <span className="text-gray-500 dark:text-gray-400">
                             {moment(replies.createdAt).fromNow()}
                           </span>
                         </div>
@@ -411,7 +500,7 @@ export default function PostCard({ data }: { data: any }) {
                   ))}
                 {data.lastCommentReplies.length === 4 && (
                   <div className="py-2">
-                    <button className="text-blue-500 text-xs font-medium hover:text-blue-600 cursor-pointer">
+                    <button className="text-blue-500 dark:text-blue-400 text-xs font-medium hover:text-blue-600 dark:hover:text-blue-300 cursor-pointer">
                       View previous replies
                     </button>
                   </div>

@@ -1,18 +1,21 @@
 "use client";
 
 import { useState, useRef } from "react";
-import { Image, Send, Globe, Lock } from "lucide-react";
+import { Send, Globe, Lock, ImageIcon } from "lucide-react";
 import { useAuth } from "@/app/contextAPi/AuthContext";
 import useAxiosSecure from "@/app/hooks/useAxiosSecure";
 import { useCreatePostMutation } from "@/app/redux/api/call/postApi";
+import { useSelector } from "react-redux";
+import Image from "next/image";
 
 export default function CreatePost() {
-  const api = useAxiosSecure();
   const [createPost, { isLoading }] = useCreatePostMutation();
   const [postText, setPostText] = useState("");
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
   const [isPublic, setIsPublic] = useState(true);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const logUser = useSelector((state: any) => state.userSlice.user);
+
   const handleImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
@@ -61,13 +64,17 @@ export default function CreatePost() {
   const isPostDisabled = !postText.trim() && !selectedImage;
 
   return (
-    <div className="bg-white rounded-lg shadow-sm p-4">
+    <div className="bg-white dark:bg-[#112032] rounded-lg shadow-sm p-4 border border-gray-200 dark:border-[#244a79]">
       {/* Header with Avatar and Textarea */}
       <div className="flex gap-3 mb-3">
         {/* Avatar */}
-        <div className="w-10 h-10 bg-linear-to-br from-yellow-400 to-orange-500 rounded-full flex items-center justify-center text-white font-bold text-xs shrink-0">
-          DF
-        </div>
+        <Image
+          src={`${process.env.NEXT_PUBLIC_imageURL}${logUser?.image}`}
+          alt={logUser?.name}
+          width={48}
+          height={48}
+          className="w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center object-cover justify-center text-white font-bold text-xs shrink-0"
+        />
 
         {/* Text Textarea */}
         <div className="flex-1">
@@ -76,14 +83,14 @@ export default function CreatePost() {
             placeholder="Write something ..."
             value={postText}
             onChange={(e) => setPostText(e.target.value)}
-            className="w-full  text-gray-700 placeholder-gray-500 rounded-lg px-4 py-2 focus:outline-none focus:ring-1 focus:ring-gray-100 focus:bg-white transition text-sm font-medium resize-none"
+            className="w-full bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-200 placeholder-gray-500 dark:placeholder-gray-400 rounded-lg px-4 py-2 focus:outline-none focus:ring-1 focus:ring-blue-500 dark:focus:ring-blue-400 focus:bg-white dark:focus:bg-gray-700 transition text-sm font-medium resize-none"
           />
         </div>
       </div>
 
       {/* Selected Image Preview */}
       {selectedImage && (
-        <div className="mb-3 relative rounded-lg overflow-hidden">
+        <div className="mb-3 relative rounded-lg overflow-hidden border border-gray-200 dark:border-gray-700">
           <img
             src={selectedImage}
             alt="Selected"
@@ -91,7 +98,7 @@ export default function CreatePost() {
           />
           <button
             onClick={handleRemoveImage}
-            className="absolute top-2 right-2 bg-black/50 hover:bg-black/70 text-white rounded-full p-1.5 transition"
+            className="absolute top-2 right-2 bg-black/50 hover:bg-black/70 dark:bg-black/70 dark:hover:bg-black/90 text-white rounded-full p-1.5 transition"
           >
             <svg
               className="w-4 h-4"
@@ -111,13 +118,13 @@ export default function CreatePost() {
       )}
 
       {/* Actions - Photo and Privacy Toggle */}
-      <div className="flex items-center justify-between pt-3 border-t border-gray-200 gap-2">
+      <div className="flex items-center justify-between pt-3 border-t border-gray-200 dark:border-[#244a79] gap-2">
         {/* Photo Button */}
         <button
           onClick={() => fileInputRef.current?.click()}
-          className="flex items-center gap-2 px-3 py-1.5 text-gray-600 hover:bg-gray-100 rounded-lg transition text-xs font-medium"
+          className="flex items-center gap-2 px-3 py-1.5 text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition text-xs font-medium"
         >
-          <Image size={16} />
+          <ImageIcon size={16} />
           Photo
         </button>
 
@@ -135,8 +142,8 @@ export default function CreatePost() {
           onClick={() => setIsPublic(!isPublic)}
           className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg transition text-xs font-medium ml-auto ${
             isPublic
-              ? "bg-blue-50 text-blue-600"
-              : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+              ? "bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400"
+              : "bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600"
           }`}
         >
           {isPublic ? (
@@ -158,8 +165,8 @@ export default function CreatePost() {
           disabled={isPostDisabled}
           className={`flex items-center gap-1.5 px-4 py-1.5 rounded-lg font-medium text-xs transition ${
             isPostDisabled
-              ? "bg-gray-300 text-gray-500 cursor-not-allowed"
-              : "bg-blue-500 hover:bg-blue-600 text-white cursor-pointer"
+              ? "bg-gray-300 dark:bg-gray-700 text-gray-500 dark:text-gray-500 cursor-not-allowed"
+              : "bg-blue-500 dark:bg-blue-600 hover:bg-blue-600 dark:hover:bg-blue-700 text-white cursor-pointer"
           }`}
         >
           <Send size={14} />

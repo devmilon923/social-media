@@ -30,24 +30,26 @@ export default function Explore() {
   ];
 
   return (
-    <div className="bg-white  p-6 rounded-lg">
+    <div className="bg-white dark:bg-[#112032] dark:text-white  p-6 rounded-lg">
       {/* Header */}
-      <h2 className="text-xl font-semibold text-gray-700 mb-6">Explore</h2>
+      <h2 className="text-xl font-semibold text-gray-700 dark:text-white mb-6">
+        Explore
+      </h2>
 
       {/* Menu Items */}
       <div className="space-y-1">
         {exploreItems.map((item, index) => (
           <button
             key={index}
-            className="w-full flex cursor-pointer items-center justify-between px-4 py-3 rounded-lg hover:bg-gray-100 transition group"
+            className="w-full  flex cursor-pointer items-center justify-between px-4 py-3 rounded-lg hover:bg-gray-200 transition group"
           >
             <div className="flex items-center gap-3">
               {/* Icon */}
-              <div className="text-gray-600 group-hover:text-gray-800 transition">
+              <div className="text-gray-600 dark:text-gray-100 group-hover:text-gray-800 transition">
                 {item.icon}
               </div>
               {/* Label */}
-              <span className="text-gray-700 font-medium group-hover:text-gray-900 transition">
+              <span className="text-gray-700 dark:text-gray-300 font-medium group-hover:text-gray-900 transition">
                 {item.label}
               </span>
             </div>
